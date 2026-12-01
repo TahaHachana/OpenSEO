@@ -76,12 +76,28 @@ binary on your `PATH`.
 ```sh
 openseo report example.com                # human-readable report
 openseo report example.com --json         # everything, as JSON
+openseo report example.com -f html -o report.html --speed both   # shareable document
 openseo report example.com -v --user-agent chrome-mobile
 openseo speed example.com --strategy desktop --api-key "$KEY"
 ```
 
 `openseo report --help` lists every option. The CLI doesn't render JavaScript (that
 needs the desktop app's browser engine); everything else matches the app.
+
+## Exporting a report
+
+In the app, **Export** (next to the page URL) saves the report on screen as:
+
+- **Markdown**, to paste into an issue, a ticket or a wiki page.
+- **HTML**, a single self-contained file with no scripts or external resources, to
+  email or open in any browser. For a **PDF**, open it and print to PDF; the
+  layout is made for printing.
+
+The export includes whatever has finished: the robots.txt and sitemap checks, the
+JavaScript comparison, and any PageSpeed runs. When the **Rendered** source is
+selected, the content sections describe the rendered page. From the CLI, use
+`openseo report <url> --format markdown|html [-o FILE]`; add `--speed mobile|desktop|both`
+to include PageSpeed.
 
 ## Data sources and their limits
 

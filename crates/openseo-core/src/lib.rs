@@ -8,8 +8,10 @@
 //! - [`analyze`]: analyze HTML you already have (no network).
 //! - [`render`]: analyze a page a browser rendered, and compare it with the raw HTML.
 //! - [`crawl::crawl`]: robots.txt and sitemap checks for a page (extra requests).
+//! - [`export`]: the report as a Markdown or standalone HTML document.
 
 pub mod crawl;
+pub mod export;
 pub mod fetch;
 pub mod head;
 pub mod html;

@@ -1,8 +1,10 @@
+use std::path::PathBuf;
 use std::process::ExitCode;
-use std::time::Duration;
+use std::time::{Duration, SystemTime};
 
 use clap::{Parser, Subcommand, ValueEnum};
-use openseo_core::crawl::{Crawl, RobotsStatus};
+use openseo_core::crawl::Crawl;
+use openseo_core::export::{self, ExportInput};
 use openseo_core::fetch::Fetched;
 use openseo_core::html::{LinkKind, LinkRel};
 use openseo_core::pagespeed::{PageSpeed, Rating, SpeedReport, Strategy, Unit};
@@ -24,9 +26,22 @@ enum Command {
     Report {
         /// The page URL. `http://` is assumed when the scheme is missing.
         url: String,
-        /// Print the full report as JSON.
-        #[arg(long)]
+        /// Output format: terminal text, JSON, or a Markdown or standalone HTML
+        /// document (print the HTML from a browser to get a PDF).
+        #[arg(short, long, value_enum, default_value_t = ReportFormat::Text)]
+        format: ReportFormat,
+        /// Same as `--format json`.
+        #[arg(long, conflicts_with = "format")]
         json: bool,
+        /// Write the report to this file instead of the terminal (not with `--format text`).
+        #[arg(short, long)]
+        output: Option<PathBuf>,
+        /// Also run PageSpeed Insights (sends the URL to Google, 10–60 s per run).
+        #[arg(long, value_enum)]
+        speed: Option<SpeedArg>,
+        /// PageSpeed Insights API key, for `--speed`.
+        #[arg(long, env = "OPENSEO_PAGESPEED_KEY", hide_env_values = true)]
+        api_key: Option<String>,
         /// Also list every link and HTTP header.
         #[arg(short, long)]
         verbose: bool,
@@ -65,6 +80,31 @@ enum Command {
     },
 }
 
+#[derive(Clone, Copy, PartialEq, Eq, ValueEnum)]
+enum ReportFormat {
+    Text,
+    Json,
+    Markdown,
+    Html,
+}
+
+#[derive(Clone, Copy, ValueEnum)]
+enum SpeedArg {
+    Mobile,
+    Desktop,
+    Both,
+}
+
+impl SpeedArg {
+    fn strategies(self) -> &'static [Strategy] {
+        match self {
+            SpeedArg::Mobile => &[Strategy::Mobile],
+            SpeedArg::Desktop => &[Strategy::Desktop],
+            SpeedArg::Both => &[Strategy::Mobile, Strategy::Desktop],
+        }
+    }
+}
+
 #[derive(Clone, Copy, ValueEnum)]
 enum StrategyArg {
     Mobile,
@@ -85,13 +125,23 @@ async fn main() -> ExitCode {
     match Cli::parse().command {
         Command::Report {
             url,
+            format,
             json,
+            output,
+            speed,
+            api_key,
             verbose,
             top,
             user_agent,
             timeout,
             no_crawl,
         } => {
+            let format = if json { ReportFormat::Json } else { format };
+            if format == ReportFormat::Text && output.is_some() {
+                eprintln!("error: --output needs --format json, markdown or html");
+                return ExitCode::FAILURE;
+            }
+            let user_agent_label = user_agent.header_value();
             let options = FetchOptions {
                 user_agent,
                 timeout: Duration::from_secs(timeout),
@@ -109,19 +159,70 @@ async fn main() -> ExitCode {
                 ),
                 _ => None,
             };
-            let success = matches!(result, ReviewResult::Success(_));
-            if json {
-                let report = JsonReport {
-                    result: &result,
-                    crawl: crawl.as_ref(),
-                };
-                if !print_json(&report) {
+            let speed = match (&result, speed) {
+                (ReviewResult::Success(r), Some(which)) => {
+                    run_speed(&r.http.final_url, which.strategies(), api_key).await
+                }
+                _ => Vec::new(),
+            };
+            let document = match (format, &result) {
+                (ReportFormat::Text, _) => {
+                    print_result(&result, crawl.as_ref(), verbose, top);
+                    for s in &speed {
+                        print_speed(s, 5);
+                    }
+                    None
+                }
+                (ReportFormat::Json, _) => {
+                    let report = JsonReport {
+                        result: &result,
+                        crawl: crawl.as_ref(),
+                        speed: &speed,
+                    };
+                    match serde_json::to_string_pretty(&report) {
+                        Ok(s) => Some(s + "\n"),
+                        Err(e) => {
+                            eprintln!("error: could not serialize the report: {e}");
+                            return ExitCode::FAILURE;
+                        }
+                    }
+                }
+                (ReportFormat::Markdown | ReportFormat::Html, ReviewResult::Success(review)) => {
+                    let generated_at = export::utc_timestamp(SystemTime::now());
+                    let speed: Vec<&SpeedReport> = speed.iter().collect();
+                    let input = ExportInput {
+                        crawl: crawl.as_ref(),
+                        speed: &speed,
+                        user_agent: Some(&user_agent_label),
+                        generated_at: Some(&generated_at),
+                        top_keywords: top,
+                        ..ExportInput::new(review)
+                    };
+                    Some(if format == ReportFormat::Markdown {
+                        export::markdown(&input)
+                    } else {
+                        export::html(&input)
+                    })
+                }
+                // No report to export: explain the failure as text does.
+                (ReportFormat::Markdown | ReportFormat::Html, _) => {
+                    print_result(&result, None, false, top);
                     return ExitCode::FAILURE;
                 }
-            } else {
-                print_result(&result, crawl.as_ref(), verbose, top);
+            };
+            if let Some(document) = document {
+                match &output {
+                    Some(path) => {
+                        if let Err(e) = std::fs::write(path, &document) {
+                            eprintln!("error: could not write {}: {e}", path.display());
+                            return ExitCode::FAILURE;
+                        }
+                        eprintln!("Saved report to {}", path.display());
+                    }
+                    None => print!("{document}"),
+                }
             }
-            if success {
+            if matches!(result, ReviewResult::Success(_)) {
                 ExitCode::SUCCESS
             } else {
                 ExitCode::FAILURE
@@ -173,13 +274,43 @@ async fn main() -> ExitCode {
     }
 }
 
-/// `report --json` output: the review result, plus `crawl` when it ran.
+/// `report --json` output: the review result, plus `crawl` and `speed` when they ran.
 #[derive(Serialize)]
 struct JsonReport<'a> {
     #[serde(flatten)]
     result: &'a ReviewResult,
     #[serde(skip_serializing_if = "Option::is_none")]
     crawl: Option<&'a Crawl>,
+    #[serde(skip_serializing_if = "<[_]>::is_empty")]
+    speed: &'a [SpeedReport],
+}
+
+/// PageSpeed runs for `report --speed`. A failed run is reported and skipped,
+/// so the rest of the report is still produced.
+async fn run_speed(
+    page: &url::Url,
+    strategies: &[Strategy],
+    api_key: Option<String>,
+) -> Vec<SpeedReport> {
+    let psi = match PageSpeed::new(api_key) {
+        Ok(psi) => psi,
+        Err(e) => {
+            eprintln!("warning: PageSpeed skipped: {e}");
+            return Vec::new();
+        }
+    };
+    let mut reports = Vec::new();
+    for &strategy in strategies {
+        eprintln!(
+            "Running Lighthouse ({}) on {page} (usually 10–60 s)…",
+            strategy.as_param()
+        );
+        match psi.run(page, strategy).await {
+            Ok(r) => reports.push(r),
+            Err(e) => eprintln!("warning: PageSpeed ({}) failed: {e}", strategy.as_param()),
+        }
+    }
+    reports
 }
 
 fn print_json(value: &impl Serialize) -> bool {
@@ -345,35 +476,8 @@ fn print_indexing(review: &Review, crawl: Option<&Crawl>) {
         println!("robots.txt       (not checked)");
         return;
     };
-    let r = &crawl.robots;
-    let robots = match &r.status {
-        RobotsStatus::Found => {
-            let verdict = if r.allowed { "allows" } else { "BLOCKS" };
-            let rule = match (&r.rule, r.rule_line) {
-                (Some(rule), Some(line)) => format!(" (\"{rule}\", line {line})"),
-                _ => String::new(),
-            };
-            format!("{verdict} {}{rule}", openseo_core::crawl::CRAWLER)
-        }
-        RobotsStatus::Missing { http_status } => format!("none (HTTP {http_status}): all allowed"),
-        RobotsStatus::ServerError { http_status } => {
-            format!("HTTP {http_status}: Google treats the site as blocked")
-        }
-        RobotsStatus::Unreachable { reason } => format!("unreachable ({reason})"),
-    };
-    println!("robots.txt       {robots}");
-    let s = &crawl.sitemaps;
-    let sitemap = match (&s.listed_in, s.files.iter().any(|f| f.kind.is_some())) {
-        (Some(file), _) => format!("listed in {file}"),
-        (None, true) => format!(
-            "not listed ({} URLs in {} files checked{})",
-            s.urls_checked,
-            s.files.len(),
-            if s.truncated { ", stopped early" } else { "" }
-        ),
-        (None, false) => "no readable sitemap found".into(),
-    };
-    println!("Sitemap          {sitemap}");
+    println!("robots.txt       {}", crawl.robots.summary());
+    println!("Sitemap          {}", crawl.sitemaps.summary());
 }
 
 fn print_review(review: &Review, crawl: Option<&Crawl>, verbose: bool, top: usize) {
@@ -441,12 +545,7 @@ fn print_review(review: &Review, crawl: Option<&Crawl>, verbose: bool, top: usiz
         );
     }
 
-    let all: Vec<&Violation> = review
-        .http_issues
-        .iter()
-        .chain(crawl.into_iter().flat_map(|c| &c.issues))
-        .chain(c.errors.iter().chain(&c.warnings).chain(&c.notices))
-        .collect();
+    let all = export::all_issues(review, crawl, c);
     let of = |level| all.iter().copied().filter(move |v| v.level == level);
     print_violations("Errors", of(Level::Error), true);
     print_violations("Warnings", of(Level::Warning), true);

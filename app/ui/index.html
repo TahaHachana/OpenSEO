@@ -45,10 +45,21 @@
 
     <section id="report" hidden>
       <div class="summary">
-        <div class="summary-url">
-          <a id="final-url" class="ext" href="#"></a>
-          <div id="redirects" class="redirects"></div>
+        <div class="summary-head">
+          <div class="summary-url">
+            <a id="final-url" class="ext" href="#"></a>
+            <div id="redirects" class="redirects"></div>
+          </div>
+          <details id="export" class="export-menu">
+            <summary class="secondary">Export</summary>
+            <div class="menu" role="menu">
+              <button type="button" role="menuitem" data-format="markdown">Markdown <span class="muted">.md</span></button>
+              <button type="button" role="menuitem" data-format="html">HTML <span class="muted">.html, print to PDF</span></button>
+              <p id="export-hint" class="muted small" hidden></p>
+            </div>
+          </details>
         </div>
+        <p id="export-status" class="export-status small" hidden></p>
         <dl id="facts" class="facts"></dl>
       </div>
 

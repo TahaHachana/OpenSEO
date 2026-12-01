@@ -1,0 +1,258 @@
+---
+source: crates/openseo-core/tests/export.rs
+expression: html
+---
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="generator" content="OpenSEO 0.1.0">
+<title>SEO report: https://shop.example/?a=1&amp;b=2&amp;c=3&amp;d=4&amp;e=5</title>
+<style>
+:root { color-scheme: light; --fg: #1d2330; --muted: #667085; --line: #e4e7ec; --bg-soft: #f6f7f9;
+  --error: #c4320a; --warn: #b54708; --notice: #175cd3; --good: #067647; --average: #b54708; --poor: #c4320a; }
+* { box-sizing: border-box; }
+body { font: 14px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--fg);
+  max-width: 1040px; margin: 0 auto; padding: 32px 24px 48px; }
+h1 { font-size: 26px; margin: 0 0 4px; }
+h2 { font-size: 19px; margin: 36px 0 12px; padding-bottom: 6px; border-bottom: 2px solid var(--line); }
+h3 { font-size: 15px; margin: 22px 0 8px; }
+a { color: #175cd3; overflow-wrap: anywhere; }
+p { margin: 6px 0; }
+code { font: 12.5px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: var(--bg-soft);
+  padding: 1px 4px; border-radius: 4px; }
+.page-url { font-size: 15px; margin: 0 0 16px; }
+.muted, .note { color: var(--muted); }
+.note { font-size: 12.5px; margin-left: 6px; }
+dl.facts { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; margin: 8px 0 12px; }
+dl.facts dt { color: var(--muted); }
+dl.facts dd { margin: 0; overflow-wrap: anywhere; }
+.toc ol { display: flex; flex-wrap: wrap; gap: 4px 16px; list-style: none; padding: 10px 14px; margin: 16px 0 0;
+  background: var(--bg-soft); border-radius: 8px; }
+table { width: 100%; border-collapse: collapse; margin: 8px 0 12px; font-size: 13px; }
+th, td { text-align: left; vertical-align: top; padding: 5px 8px; border-bottom: 1px solid var(--line);
+  overflow-wrap: break-word; }
+/* Long URLs and values may break anywhere, but labels in the first column never do. */
+td:not(:first-child), td a { overflow-wrap: anywhere; }
+th { background: var(--bg-soft); font-weight: 600; }
+.num { text-align: right; white-space: nowrap; }
+.tone { font-weight: 600; }
+.tone.error, .tone.poor { color: var(--error); }
+.tone.warn, .tone.average { color: var(--warn); }
+.tone.notice { color: var(--notice); }
+.tone.good { color: var(--good); }
+ul.items { list-style: none; padding: 0; margin: 8px 0 12px; }
+ul.items li { border-left: 3px solid var(--line); padding: 6px 12px; margin: 0 0 8px; background: var(--bg-soft);
+  border-radius: 0 6px 6px 0; break-inside: avoid; }
+ul.items.error li { border-left-color: var(--error); }
+ul.items.warn li { border-left-color: var(--warn); }
+ul.items.notice li { border-left-color: var(--notice); }
+ol.outline { list-style: none; padding: 0; margin: 8px 0; }
+ol.outline li { padding: 2px 0; }
+ol.outline .tag { display: inline-block; min-width: 28px; font-size: 11px; font-weight: 700; color: var(--muted); }
+ol.outline .h2 { padding-left: 20px; } ol.outline .h3 { padding-left: 40px; } ol.outline .h4 { padding-left: 60px; }
+ol.outline .h5 { padding-left: 80px; } ol.outline .h6 { padding-left: 100px; }
+footer { margin-top: 40px; color: var(--muted); font-size: 12px; text-align: center; }
+@media print {
+  body { max-width: none; padding: 0; font-size: 11pt; }
+  .toc { display: none; }
+  h2, h3 { break-after: avoid; }
+  tr { break-inside: avoid; }
+  a { color: inherit; text-decoration: none; }
+  * { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+}
+</style>
+</head>
+<body>
+<header>
+<h1>SEO report</h1>
+<p class="page-url"><a href="https://shop.example/?a=1&amp;b=2&amp;c=3&amp;d=4&amp;e=5">https://shop.example/?a=1&amp;b=2&amp;c=3&amp;d=4&amp;e=5</a></p>
+<dl class="facts">
+<dt>Analyzed</dt><dd>Source HTML (as the server sent it)</dd>
+<dt>User-Agent</dt><dd>OpenSEO</dd>
+<dt>Generated</dt><dd>2026-12-01 12:00 UTC</dd>
+<dt>Tool</dt><dd>OpenSEO 0.1.0</dd>
+</dl>
+<nav class="toc" aria-label="Contents"><ol><li><a href="#http">HTTP</a></li><li><a href="#page">Page</a></li><li><a href="#indexing">Indexing</a></li><li><a href="#issues">Issues (21)</a></li><li><a href="#headings">Headings (2)</a></li><li><a href="#keywords">Keywords</a></li><li><a href="#links">Links (1)</a></li><li><a href="#pagespeed-mobile">PageSpeed (mobile)</a></li><li><a href="#headers">HTTP headers (2)</a></li></ol></nav>
+</header>
+<main>
+<section id="http">
+<h2>HTTP</h2>
+<dl class="facts">
+<dt>Requested URL</dt><dd><a href="http://shop.example/">http://shop.example/</a></dd>
+<dt>Final URL</dt><dd><a href="https://shop.example/?a=1&amp;b=2&amp;c=3&amp;d=4&amp;e=5">https://shop.example/?a=1&amp;b=2&amp;c=3&amp;d=4&amp;e=5</a></dd>
+<dt>Status</dt><dd>200</dd>
+<dt>Response time</dt><dd>321 ms</dd>
+<dt>Size</dt><dd>12.5 KB (text/html)</dd>
+<dt>HTTPS</dt><dd><span class="tone good">Yes</span></dd>
+</dl>
+<h3>Redirects (1)</h3>
+<table>
+<thead><tr><th>URL</th><th class="num">Status</th><th>Location</th></tr></thead>
+<tbody>
+<tr><td><a href="http://shop.example/">http://shop.example/</a></td><td class="num">301</td><td><a href="https://shop.example/?a=1&amp;b=2&amp;c=3&amp;d=4&amp;e=5">https://shop.example/?a=1&amp;b=2&amp;c=3&amp;d=4&amp;e=5</a></td></tr>
+</tbody>
+</table>
+</section>
+<section id="page">
+<h2>Page</h2>
+<dl class="facts">
+<dt>Title</dt><dd>Shop (4 chars)</dd>
+<dt>Meta description</dt><dd>A very long description that keeps going on and on about everything the shop sells, every product, every category, every promotion, every season of the year, and every gift idea we could think of. (196 chars)</dd>
+<dt>Canonical</dt><dd><a href="https://shop.example/shop">https://shop.example/shop</a></dd>
+<dt>Language</dt><dd><span class="muted">(none)</span></dd>
+<dt>Viewport</dt><dd><span class="muted">(none)</span></dd>
+<dt>Favicon</dt><dd><span class="muted">(none)</span></dd>
+<dt>Text/HTML ratio</dt><dd>1.68 %</dd>
+<dt>Structured data</dt><dd>(invalid JSON)</dd>
+</dl>
+<h3>hreflang (1)</h3>
+<table>
+<thead><tr><th>Language</th><th>URL</th></tr></thead>
+<tbody>
+<tr><td>en_US</td><td><a href="https://shop.example/shop">https://shop.example/shop</a></td></tr>
+</tbody>
+</table>
+<h3>Social tags (0)</h3>
+<p><span class="muted">No Open Graph or Twitter card tags.</span></p>
+</section>
+<section id="indexing">
+<h2>Indexing</h2>
+<dl class="facts">
+<dt>Meta robots</dt><dd>noindex</dd>
+<dt>X-Robots-Tag</dt><dd>noarchive</dd>
+<dt>robots.txt</dt><dd>allows Googlebot (&quot;Allow: /&quot;, line 2)</dd>
+<dt>Sitemap</dt><dd>listed in https://shop.example/sitemap.xml</dd>
+</dl>
+</section>
+<section id="issues">
+<h2>Issues (21)</h2>
+<p>4 errors, 11 warnings, 6 notices.</p>
+<h3>Errors (4)</h3>
+<ul class="items error">
+<li><div class="item-title"><strong>The page declares several canonical URLs.</strong> <span class="note">SEO · line 6, col 1</span></div><p>The page has 2 canonical links pointing to different URLs. Google ignores all of them when they conflict.</p><p>→ Keep a single canonical link.</p></li>
+<li><div class="item-title"><strong>The page asks search engines not to index it.</strong> <span class="note">SEO · line 7, col 1</span></div><p>&lt;meta name=&quot;robots&quot; content=&quot;noindex&quot;&gt; keeps the page out of search results.</p><p>→ Remove noindex if the page should appear in search results.</p></li>
+<li><div class="item-title"><strong>A JSON-LD block is not valid JSON.</strong> <span class="note">SEO · line 9, col 1</span></div><p>Search engines ignore structured data they can&#39;t parse (trailing comma at line 1 column 19).</p><p>→ Fix the JSON syntax, then check the page with Google&#39;s Rich Results Test.</p></li>
+<li><div class="item-title"><strong>A script, stylesheet or frame loads over http.</strong> <span class="note">Security · line 10, col 1</span></div><p>&lt;script&gt; loads http://cdn.shop.example/legacy.js over http on an https page. Browsers block it, which can break the page.</p><p>→ Load the resource over https.</p></li>
+</ul>
+<h3>Warnings (11)</h3>
+<ul class="items warn">
+<li><div class="item-title"><strong>The response has no Strict-Transport-Security header.</strong> <span class="note">Security</span></div><p>Without HSTS, browsers may make the first request to the site over http, where it can be intercepted before the redirect to https.</p><p>→ Send Strict-Transport-Security: max-age=31536000; includeSubDomains.</p></li>
+<li><div class="item-title"><strong>An image has no &quot;alt&quot; attribute.</strong> <span class="note">SEO · line 99, col 1</span></div><p>The image /banner.jpg has no alt text. Search engines and screen readers rely on it to understand images.</p><p>→ Add an &quot;alt&quot; attribute that describes the image, or alt=&quot;&quot; if it is purely decorative.</p></li>
+<li><div class="item-title"><strong>The meta description is too long.</strong> <span class="note">SEO · line 12, col 1</span></div><p>The meta description has 196 characters. Google truncates snippets after about 160 characters (around 920 pixels on desktop).</p><p>→ Write a 70–160 character summary of the page that makes people want to click.</p></li>
+<li><div class="item-title"><strong>The title is too short.</strong> <span class="note">SEO · line 4, col 1</span></div><p>The title has 4 characters. Short titles miss the chance to describe the page, and Google is more likely to rewrite them.</p><p>→ Keep titles between 30 and 60 characters, with the most important words first.</p></li>
+<li><div class="item-title"><strong>The page redirects with a meta refresh.</strong> <span class="note">Standards · line 11, col 1</span></div><p>The page uses &lt;meta http-equiv=&quot;refresh&quot;&gt;. It breaks the back button, is slower than a server redirect, and search engines may not treat it as a permanent move.</p><p>→ Use an HTTP 301 redirect instead.</p></li>
+<li><div class="item-title"><strong>The page doesn&#39;t declare its language.</strong> <span class="note">Standards · line 2, col 1</span></div><p>The &lt;html&gt; element has no lang attribute. Screen readers use it to pick a pronunciation, and browsers and search engines use it as a language hint.</p><p>→ Add a lang attribute to the &lt;html&gt; element, e.g. &lt;html lang=&quot;en&quot;&gt;.</p></li>
+<li><div class="item-title"><strong>The page has no viewport meta tag.</strong> <span class="note">SEO</span></div><p>Without &lt;meta name=&quot;viewport&quot;&gt;, phones render the page at desktop width and shrink it. Google indexes the mobile version of pages.</p><p>→ Add &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;.</p></li>
+<li><div class="item-title"><strong>An hreflang annotation is invalid.</strong> <span class="note">SEO</span></div><p>hreflang &quot;en_US&quot; is not a language code (use en or en-GB, with a hyphen).</p><p>→ Use a language code (en), optionally with a region (en-GB), or x-default, with an absolute URL.</p></li>
+<li><div class="item-title"><strong>The hreflang annotations don&#39;t include this page.</strong> <span class="note">SEO</span></div><p>The page lists 1 language alternates, but none points to the page itself. Google may ignore annotations that aren&#39;t confirmed both ways.</p><p>→ Add an hreflang link for this page&#39;s own language that points to its own URL.</p></li>
+<li><div class="item-title"><strong>Images lack width and height attributes.</strong> <span class="note">Performance · line 99, col 1</span></div><p>3 of 3 images have no width and height attributes. The browser can&#39;t reserve their space, so the layout jumps as they load (Cumulative Layout Shift).</p><p>→ Set width and height attributes (or a CSS aspect-ratio) on images so the browser can reserve their space.</p></li>
+<li><div class="item-title"><strong>The first image is lazy-loaded.</strong> <span class="note">Performance · line 99, col 1</span></div><p>The first image on the page has loading=&quot;lazy&quot;. If it shows in the first screen, lazy loading delays it and hurts Largest Contentful Paint.</p><p>→ Load images in the first screen eagerly; lazy-load only those further down.</p></li>
+</ul>
+<h3>Notices (6)</h3>
+<ul class="items notice">
+<li><div class="item-title"><strong>An image has an empty &quot;alt&quot; attribute.</strong> <span class="note">SEO · line 100, col 1</span></div><p>1 image is marked as decorative (alt=&quot;&quot;): screen readers skip them and search engines get no text for them. The position is the first one&#39;s.</p><p>→ Keep alt=&quot;&quot; for decorative images; describe images that carry meaning (product photos, charts, image links).</p></li>
+<li><div class="item-title"><strong>The page has several &lt;h1&gt; headings.</strong> <span class="note">Standards · line 98, col 1</span></div><p>The page has 2 &lt;h1&gt; elements. Google handles several fine, but one main heading keeps the outline clear for users and assistive technology.</p><p>→ Consider one &lt;h1&gt; for the main topic and &lt;h2&gt;–&lt;h6&gt; for sections.</p></li>
+<li><div class="item-title"><strong>The URL has many query parameters.</strong> <span class="note">SEO</span></div><p>The URL has 5 query parameters. Parameter combinations create many URLs for the same content, which wastes crawl budget and splits ranking signals.</p><p>→ Prefer short, descriptive paths, and point parameter variants to one URL with a canonical link.</p></li>
+<li><div class="item-title"><strong>The page has no Open Graph tags.</strong> <span class="note">Social</span></div><p>When the page is shared on Facebook, LinkedIn, Slack and the like, the preview&#39;s title, image and description are guessed from the page.</p><p>→ Add og:title, og:type, og:image and og:url meta tags.</p></li>
+<li><div class="item-title"><strong>The page has no Twitter card tag.</strong> <span class="note">Social</span></div><p>Without twitter:card, X shows a small summary preview. (It falls back to Open Graph for the title, description and image.)</p><p>→ Add &lt;meta name=&quot;twitter:card&quot; content=&quot;summary_large_image&quot;&gt; for a large image preview.</p></li>
+<li><div class="item-title"><strong>The page doesn&#39;t declare a favicon.</strong> <span class="note">Standards</span></div><p>Browsers and Google then fall back to /favicon.ico, which may not exist. Google shows the favicon next to the page in search results.</p><p>→ Add &lt;link rel=&quot;icon&quot; href=&quot;/favicon.ico&quot;&gt;. Google wants a square icon of at least 48×48 pixels.</p></li>
+</ul>
+</section>
+<section id="headings">
+<h2>Headings (2)</h2>
+<ol class="outline">
+<li class="h1"><span class="tag">H1</span> Welcome</li>
+<li class="h1"><span class="tag">H1</span> To the shop</li>
+</ol>
+</section>
+<section id="keywords">
+<h2>Keywords</h2>
+<h3>1 word</h3>
+<table>
+<thead><tr><th>Keyword</th><th class="num">Occurrences</th><th class="num">Density</th></tr></thead>
+<tbody>
+<tr><td>shop</td><td class="num">2</td><td class="num">28.57 %</td></tr>
+<tr><td>cart</td><td class="num">2</td><td class="num">28.57 %</td></tr>
+<tr><td>back</td><td class="num">1</td><td class="num">14.29 %</td></tr>
+<tr><td>top</td><td class="num">1</td><td class="num">14.29 %</td></tr>
+<tr><td>email</td><td class="num">1</td><td class="num">14.29 %</td></tr>
+</tbody>
+</table>
+</section>
+<section id="links">
+<h2>Links (1)</h2>
+<p>Internal 1 (0 nofollow) · External 0 (0 nofollow)</p>
+<table>
+<thead><tr><th>Anchor text</th><th>URL</th><th>Type</th><th>Rel</th></tr></thead>
+<tbody>
+<tr><td>Cart</td><td><a href="https://shop.example/cart">https://shop.example/cart</a></td><td>Internal</td><td>follow</td></tr>
+</tbody>
+</table>
+</section>
+<section id="pagespeed-mobile">
+<h2>PageSpeed (mobile)</h2>
+<dl class="facts">
+<dt>Tested URL</dt><dd><a href="https://shop.example/">https://shop.example/</a></dd>
+<dt>Lighthouse</dt><dd>13.0.1</dd>
+<dt>Warning</dt><dd><span class="tone warn">The page loaded too slowly to finish within the time limit.</span></dd>
+</dl>
+<table>
+<thead><tr><th>Category</th><th class="num">Score</th></tr></thead>
+<tbody>
+<tr><td>Performance</td><td class="num"><span class="tone poor">47</span></td></tr>
+<tr><td>Accessibility</td><td class="num"><span class="tone average">88</span></td></tr>
+<tr><td>Best Practices</td><td class="num"><span class="tone good">100</span></td></tr>
+<tr><td>SEO</td><td class="num"><span class="tone good">92</span></td></tr>
+</tbody>
+</table>
+<h3>Real users (Chrome UX Report, 75th percentile)</h3>
+<p><span class="muted">This page has too little traffic; showing data for the whole site.</span></p>
+<table>
+<thead><tr><th>Metric</th><th class="num">p75</th><th>Rating</th></tr></thead>
+<tbody>
+<tr><td>Largest Contentful Paint</td><td class="num">2.9 s</td><td><span class="tone average">Needs improvement</span></td></tr>
+<tr><td>Interaction to Next Paint</td><td class="num">180 ms</td><td><span class="tone good">Good</span></td></tr>
+<tr><td>Cumulative Layout Shift</td><td class="num">0.12</td><td><span class="tone average">Needs improvement</span></td></tr>
+<tr><td>First Contentful Paint</td><td class="num">1.7 s</td><td><span class="tone good">Good</span></td></tr>
+<tr><td>Time to First Byte</td><td class="num">900 ms</td><td><span class="tone average">Needs improvement</span></td></tr>
+</tbody>
+</table>
+<h3>Lab test (Lighthouse)</h3>
+<table>
+<thead><tr><th>Metric</th><th class="num">Value</th></tr></thead>
+<tbody>
+<tr><td>First Contentful Paint</td><td class="num"><span class="tone average">2.2 s</span></td></tr>
+<tr><td>Largest Contentful Paint</td><td class="num"><span class="tone poor">5.5 s</span></td></tr>
+<tr><td>Total Blocking Time</td><td class="num"><span class="tone average">410 ms</span></td></tr>
+<tr><td>Cumulative Layout Shift</td><td class="num"><span class="tone average">0.118</span></td></tr>
+<tr><td>Speed Index</td><td class="num"><span class="tone average">5.1 s</span></td></tr>
+</tbody>
+</table>
+<h3>Performance · 3 to improve</h3>
+<ul class="items ">
+<li><div class="item-title"><strong>Reduce unused JavaScript</strong> <span class="note">Est. savings 2.1 s</span></div><p>Reduce unused JavaScript.</p></li>
+<li><div class="item-title"><strong>Render blocking requests</strong> <span class="note">Est savings of 1,200 ms</span></div><p>Requests are blocking the page&#39;s initial render.</p><p><a href="https://developer.chrome.com/docs/performance/insights/render-blocking">https://developer.chrome.com/docs/performance/insights/render-blocking</a></p></li>
+<li><div class="item-title"><strong>Improve image delivery</strong> <span class="note">Est savings of 340 KiB</span></div><p>Reducing the download time of images can improve load time.</p><p><a href="https://developer.chrome.com/docs/performance/insights/image-delivery">https://developer.chrome.com/docs/performance/insights/image-delivery</a></p></li>
+</ul>
+<h3>Accessibility · 2 to improve</h3>
+<ul class="items ">
+<li><div class="item-title"><strong>Image elements do not have <code>[alt]</code> attributes</strong></div><p>Informative elements should aim for short, descriptive alternate text.</p><p><a href="https://dequeuniversity.com/rules/axe/4.10/image-alt">https://dequeuniversity.com/rules/axe/4.10/image-alt</a></p></li>
+<li><div class="item-title"><strong>Background and foreground colors do not have a sufficient contrast ratio.</strong></div><p>Low-contrast text is difficult to read.</p></li>
+</ul>
+</section>
+<section id="headers">
+<h2>HTTP headers (2)</h2>
+<table>
+<thead><tr><th>Name</th><th>Value</th></tr></thead>
+<tbody>
+<tr><td>content-type</td><td>text/html; charset=utf-8</td></tr>
+<tr><td>x-robots-tag</td><td>noarchive</td></tr>
+</tbody>
+</table>
+</section>
+</main>
+<footer>Generated by OpenSEO 0.1.0</footer>
+</body>
+</html>

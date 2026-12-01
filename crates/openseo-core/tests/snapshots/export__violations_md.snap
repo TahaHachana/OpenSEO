@@ -1,0 +1,292 @@
+---
+source: crates/openseo-core/tests/export.rs
+expression: md
+---
+# SEO report
+
+<https://shop.example/?a=1&b=2&c=3&d=4&e=5>
+
+- **Analyzed:** Source HTML (as the server sent it)
+- **User-Agent:** OpenSEO
+- **Generated:** 2026-12-01 12:00 UTC
+- **Tool:** OpenSEO 0.1.0
+
+## HTTP
+
+- **Requested URL:** <http://shop.example/>
+- **Final URL:** <https://shop.example/?a=1&b=2&c=3&d=4&e=5>
+- **Status:** 200
+- **Response time:** 321 ms
+- **Size:** 12.5 KB (text/html)
+- **HTTPS:** Yes
+
+### Redirects (1)
+
+| URL | Status | Location |
+| --- | ---: | --- |
+| <http://shop.example/> | 301 | <https://shop.example/?a=1&b=2&c=3&d=4&e=5> |
+
+## Page
+
+- **Title:** Shop (4 chars)
+- **Meta description:** A very long description that keeps going on and on about everything the shop sells, every product, every category, every promotion, every season of the year, and every gift idea we could think of. (196 chars)
+- **Canonical:** <https://shop.example/shop>
+- **Language:** _(none)_
+- **Viewport:** _(none)_
+- **Favicon:** _(none)_
+- **Text/HTML ratio:** 1.68 %
+- **Structured data:** (invalid JSON)
+
+### hreflang (1)
+
+| Language | URL |
+| --- | --- |
+| en\_US | <https://shop.example/shop> |
+
+### Social tags (0)
+
+_No Open Graph or Twitter card tags._
+
+## Indexing
+
+- **Meta robots:** noindex
+- **X-Robots-Tag:** noarchive
+- **robots.txt:** allows Googlebot ("Allow: /", line 2)
+- **Sitemap:** listed in https://shop.example/sitemap.xml
+
+## Issues (21)
+
+4 errors, 11 warnings, 6 notices.
+
+### Errors (4)
+
+- **The page declares several canonical URLs.** _(SEO · line 6, col 1)_
+
+  The page has 2 canonical links pointing to different URLs. Google ignores all of them when they conflict.
+
+  → Keep a single canonical link.
+
+- **The page asks search engines not to index it.** _(SEO · line 7, col 1)_
+
+  \<meta name="robots" content="noindex"\> keeps the page out of search results.
+
+  → Remove noindex if the page should appear in search results.
+
+- **A JSON-LD block is not valid JSON.** _(SEO · line 9, col 1)_
+
+  Search engines ignore structured data they can't parse (trailing comma at line 1 column 19).
+
+  → Fix the JSON syntax, then check the page with Google's Rich Results Test.
+
+- **A script, stylesheet or frame loads over http.** _(Security · line 10, col 1)_
+
+  \<script\> loads http://cdn.shop.example/legacy.js over http on an https page. Browsers block it, which can break the page.
+
+  → Load the resource over https.
+
+### Warnings (11)
+
+- **The response has no Strict-Transport-Security header.** _(Security)_
+
+  Without HSTS, browsers may make the first request to the site over http, where it can be intercepted before the redirect to https.
+
+  → Send Strict-Transport-Security: max-age=31536000; includeSubDomains.
+
+- **An image has no "alt" attribute.** _(SEO · line 99, col 1)_
+
+  The image /banner.jpg has no alt text. Search engines and screen readers rely on it to understand images.
+
+  → Add an "alt" attribute that describes the image, or alt="" if it is purely decorative.
+
+- **The meta description is too long.** _(SEO · line 12, col 1)_
+
+  The meta description has 196 characters. Google truncates snippets after about 160 characters (around 920 pixels on desktop).
+
+  → Write a 70–160 character summary of the page that makes people want to click.
+
+- **The title is too short.** _(SEO · line 4, col 1)_
+
+  The title has 4 characters. Short titles miss the chance to describe the page, and Google is more likely to rewrite them.
+
+  → Keep titles between 30 and 60 characters, with the most important words first.
+
+- **The page redirects with a meta refresh.** _(Standards · line 11, col 1)_
+
+  The page uses \<meta http-equiv="refresh"\>. It breaks the back button, is slower than a server redirect, and search engines may not treat it as a permanent move.
+
+  → Use an HTTP 301 redirect instead.
+
+- **The page doesn't declare its language.** _(Standards · line 2, col 1)_
+
+  The \<html\> element has no lang attribute. Screen readers use it to pick a pronunciation, and browsers and search engines use it as a language hint.
+
+  → Add a lang attribute to the \<html\> element, e.g. \<html lang="en"\>.
+
+- **The page has no viewport meta tag.** _(SEO)_
+
+  Without \<meta name="viewport"\>, phones render the page at desktop width and shrink it. Google indexes the mobile version of pages.
+
+  → Add \<meta name="viewport" content="width=device-width, initial-scale=1"\>.
+
+- **An hreflang annotation is invalid.** _(SEO)_
+
+  hreflang "en\_US" is not a language code (use en or en-GB, with a hyphen).
+
+  → Use a language code (en), optionally with a region (en-GB), or x-default, with an absolute URL.
+
+- **The hreflang annotations don't include this page.** _(SEO)_
+
+  The page lists 1 language alternates, but none points to the page itself. Google may ignore annotations that aren't confirmed both ways.
+
+  → Add an hreflang link for this page's own language that points to its own URL.
+
+- **Images lack width and height attributes.** _(Performance · line 99, col 1)_
+
+  3 of 3 images have no width and height attributes. The browser can't reserve their space, so the layout jumps as they load (Cumulative Layout Shift).
+
+  → Set width and height attributes (or a CSS aspect-ratio) on images so the browser can reserve their space.
+
+- **The first image is lazy-loaded.** _(Performance · line 99, col 1)_
+
+  The first image on the page has loading="lazy". If it shows in the first screen, lazy loading delays it and hurts Largest Contentful Paint.
+
+  → Load images in the first screen eagerly; lazy-load only those further down.
+
+### Notices (6)
+
+- **An image has an empty "alt" attribute.** _(SEO · line 100, col 1)_
+
+  1 image is marked as decorative (alt=""): screen readers skip them and search engines get no text for them. The position is the first one's.
+
+  → Keep alt="" for decorative images; describe images that carry meaning (product photos, charts, image links).
+
+- **The page has several \<h1\> headings.** _(Standards · line 98, col 1)_
+
+  The page has 2 \<h1\> elements. Google handles several fine, but one main heading keeps the outline clear for users and assistive technology.
+
+  → Consider one \<h1\> for the main topic and \<h2\>–\<h6\> for sections.
+
+- **The URL has many query parameters.** _(SEO)_
+
+  The URL has 5 query parameters. Parameter combinations create many URLs for the same content, which wastes crawl budget and splits ranking signals.
+
+  → Prefer short, descriptive paths, and point parameter variants to one URL with a canonical link.
+
+- **The page has no Open Graph tags.** _(Social)_
+
+  When the page is shared on Facebook, LinkedIn, Slack and the like, the preview's title, image and description are guessed from the page.
+
+  → Add og:title, og:type, og:image and og:url meta tags.
+
+- **The page has no Twitter card tag.** _(Social)_
+
+  Without twitter:card, X shows a small summary preview. (It falls back to Open Graph for the title, description and image.)
+
+  → Add \<meta name="twitter:card" content="summary\_large\_image"\> for a large image preview.
+
+- **The page doesn't declare a favicon.** _(Standards)_
+
+  Browsers and Google then fall back to /favicon.ico, which may not exist. Google shows the favicon next to the page in search results.
+
+  → Add \<link rel="icon" href="/favicon.ico"\>. Google wants a square icon of at least 48×48 pixels.
+
+## Headings (2)
+
+- **H1** Welcome
+- **H1** To the shop
+
+## Keywords
+
+### 1 word
+
+| Keyword | Occurrences | Density |
+| --- | ---: | ---: |
+| shop | 2 | 28.57 % |
+| cart | 2 | 28.57 % |
+| back | 1 | 14.29 % |
+| top | 1 | 14.29 % |
+| email | 1 | 14.29 % |
+
+## Links (1)
+
+Internal 1 (0 nofollow) · External 0 (0 nofollow)
+
+| Anchor text | URL | Type | Rel |
+| --- | --- | --- | --- |
+| Cart | <https://shop.example/cart> | Internal | follow |
+
+## PageSpeed (mobile)
+
+- **Tested URL:** <https://shop.example/>
+- **Lighthouse:** 13.0.1
+- **Warning:** The page loaded too slowly to finish within the time limit.
+
+| Category | Score |
+| --- | ---: |
+| Performance | 47 |
+| Accessibility | 88 |
+| Best Practices | 100 |
+| SEO | 92 |
+
+### Real users (Chrome UX Report, 75th percentile)
+
+_This page has too little traffic; showing data for the whole site._
+
+| Metric | p75 | Rating |
+| --- | ---: | --- |
+| Largest Contentful Paint | 2.9 s | Needs improvement |
+| Interaction to Next Paint | 180 ms | Good |
+| Cumulative Layout Shift | 0.12 | Needs improvement |
+| First Contentful Paint | 1.7 s | Good |
+| Time to First Byte | 900 ms | Needs improvement |
+
+### Lab test (Lighthouse)
+
+| Metric | Value |
+| --- | ---: |
+| First Contentful Paint | 2.2 s |
+| Largest Contentful Paint | 5.5 s |
+| Total Blocking Time | 410 ms |
+| Cumulative Layout Shift | 0.118 |
+| Speed Index | 5.1 s |
+
+### Performance · 3 to improve
+
+- **Reduce unused JavaScript** _(Est. savings 2.1 s)_
+
+  Reduce unused JavaScript.
+
+- **Render blocking requests** _(Est savings of 1,200 ms)_
+
+  Requests are blocking the page's initial render.
+
+  <https://developer.chrome.com/docs/performance/insights/render-blocking>
+
+- **Improve image delivery** _(Est savings of 340 KiB)_
+
+  Reducing the download time of images can improve load time.
+
+  <https://developer.chrome.com/docs/performance/insights/image-delivery>
+
+### Accessibility · 2 to improve
+
+- **Image elements do not have `[alt]` attributes**
+
+  Informative elements should aim for short, descriptive alternate text.
+
+  <https://dequeuniversity.com/rules/axe/4.10/image-alt>
+
+- **Background and foreground colors do not have a sufficient contrast ratio.**
+
+  Low-contrast text is difficult to read.
+
+## HTTP headers (2)
+
+| Name | Value |
+| --- | --- |
+| content-type | text/html; charset=utf-8 |
+| x-robots-tag | noarchive |
+
+---
+
+_Generated by OpenSEO 0.1.0_

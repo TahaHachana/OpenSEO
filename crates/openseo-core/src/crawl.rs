@@ -94,6 +94,49 @@ pub struct SitemapReport {
     pub truncated: bool,
 }
 
+impl RobotsReport {
+    /// One-line verdict, e.g. `allows Googlebot ("Allow: /", line 3)`.
+    pub fn summary(&self) -> String {
+        match &self.status {
+            RobotsStatus::Found => {
+                let verdict = if self.allowed { "allows" } else { "BLOCKS" };
+                let rule = match (&self.rule, self.rule_line) {
+                    (Some(rule), Some(line)) => format!(" (\"{rule}\", line {line})"),
+                    _ => String::new(),
+                };
+                format!("{verdict} {CRAWLER}{rule}")
+            }
+            RobotsStatus::Missing { http_status } => {
+                format!("none (HTTP {http_status}): all allowed")
+            }
+            RobotsStatus::ServerError { http_status } => {
+                format!("HTTP {http_status}: Google treats the site as blocked")
+            }
+            RobotsStatus::Unreachable { reason } => format!("unreachable ({reason})"),
+        }
+    }
+}
+
+impl SitemapReport {
+    /// One-line verdict on whether a sitemap lists the page.
+    pub fn summary(&self) -> String {
+        match (&self.listed_in, self.files.iter().any(|f| f.kind.is_some())) {
+            (Some(file), _) => format!("listed in {file}"),
+            (None, true) => format!(
+                "not listed ({} URLs in {} files checked{})",
+                self.urls_checked,
+                self.files.len(),
+                if self.truncated {
+                    ", stopped early"
+                } else {
+                    ""
+                }
+            ),
+            (None, false) => "no readable sitemap found".into(),
+        }
+    }
+}
+
 /// A response body read up to a size limit.
 struct Body {
     status: u16,

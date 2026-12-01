@@ -62,7 +62,7 @@ const FIELD_METRICS: &[(&str, &str, Unit)] = &[
 /// Audits scoring below this are reported as failing (Lighthouse shows < 0.9 as not passed).
 const PASS_SCORE: f64 = 0.9;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Strategy {
     Mobile,
@@ -70,7 +70,8 @@ pub enum Strategy {
 }
 
 impl Strategy {
-    fn as_param(self) -> &'static str {
+    /// `"mobile"` or `"desktop"`.
+    pub fn as_param(self) -> &'static str {
         match self {
             Strategy::Mobile => "mobile",
             Strategy::Desktop => "desktop",

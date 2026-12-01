@@ -4,7 +4,8 @@
 // inserted with textContent (via `h`), never as HTML.
 
 const { invoke } = window.__TAURI__.core;
-const { openUrl } = window.__TAURI__.opener;
+const { openUrl, revealItemInDir } = window.__TAURI__.opener;
+const { save: saveDialog } = window.__TAURI__.dialog;
 
 const $ = (id) => document.getElementById(id);
 
@@ -192,6 +193,9 @@ function renderReport(r) {
   renderContent();
   renderSourceSwitch();
   renderJs();
+
+  $("export").open = false;
+  $("export-status").hidden = true;
 
   // PageSpeed results belong to the previous page; start over for this one.
   state.speed.url = http.finalUrl;
@@ -1015,6 +1019,88 @@ function renderJs() {
     }
   }
   $("tab-js").replaceChildren(...[body].flat(Infinity).filter(Boolean));
+}
+
+// ───────────────────────────── Export ─────────────────────────────
+
+const EXPORT_FORMATS = {
+  markdown: { ext: "md", name: "Markdown" },
+  html: { ext: "html", name: "HTML" },
+};
+
+/** Sections that are still running and would be missing from an export now. */
+function pendingSections() {
+  const pending = [];
+  if (state.crawl.status === "loading") pending.push("robots.txt and sitemap checks");
+  if (state.render.status === "loading") pending.push("JavaScript rendering");
+  if (Object.values(state.speed.runs).some((r) => r.status === "loading")) pending.push("PageSpeed");
+  return pending;
+}
+
+$("export").addEventListener("toggle", () => {
+  if (!$("export").open) return;
+  const pending = pendingSections();
+  const hint = $("export-hint");
+  hint.hidden = !pending.length;
+  hint.textContent = pending.length ? `Still running, so left out if you export now: ${pending.join(", ")}.` : "";
+});
+
+// Close the menu on a click elsewhere or Escape.
+document.addEventListener("click", (e) => {
+  if ($("export").open && !$("export").contains(e.target)) $("export").open = false;
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && $("export").open) $("export").open = false;
+});
+
+$("export").querySelector(".menu").addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-format]");
+  if (b) exportReport(b.dataset.format);
+});
+
+function exportStatus(cls, ...children) {
+  const el = $("export-status");
+  el.className = `export-status small ${cls}`;
+  el.replaceChildren(...children.flat().filter(Boolean));
+  el.hidden = false;
+}
+
+async function exportReport(format) {
+  $("export").open = false;
+  if (!state.review) return;
+  const url = state.review.http.finalUrl;
+  const { ext, name } = EXPORT_FORMATS[format];
+  let host = "page";
+  try { host = new URL(url).hostname.replace(/^www\./, "") || host; } catch { /* keep the fallback */ }
+  let path;
+  try {
+    path = await saveDialog({
+      title: `Export report as ${name}`,
+      defaultPath: `${host}-seo-report.${ext}`,
+      filters: [{ name, extensions: [ext] }],
+    });
+  } catch (err) {
+    exportStatus("error", `Could not open the save dialog: ${err?.message ?? err}`);
+    return;
+  }
+  if (!path) return; // cancelled
+  const rendered = state.source === "rendered" && state.render.status === "done";
+  try {
+    await invoke("export_report", { url, format, rendered, path });
+  } catch (err) {
+    exportStatus("error", `Export failed: ${err?.message ?? err}`);
+    return;
+  }
+  if (state.review?.http.finalUrl !== url) return; // a newer review is on screen
+  exportStatus("muted", `Saved ${name} report to `, h("span", { class: "mono" }, path),
+    h("a", {
+      class: "ext",
+      href: "#",
+      onclick: (e) => {
+        e.preventDefault();
+        revealItemInDir(path).catch((err) => console.error("reveal failed", err));
+      },
+    }, "Show in folder"));
 }
 
 // ───────────────────────────── Startup ─────────────────────────────

@@ -17,6 +17,7 @@ Developed on the `rust-rewrite` branch, merged into `master` and tagged v0.1.0 (
 - [x] Phase 6: modernized rules, new page/response checks, robots.txt + sitemap crawl checks (external validators not done)
 - [x] Phase 7: release workflow, licenses (Linux bundles verified locally; Windows/macOS built by CI only; no updater yet)
 - [x] Phase 8: .NET project removed, new README with screenshots
+- [x] Export: Markdown and standalone HTML (print to PDF), from the app (Export menu) and the CLI (`--format`, `--output`, `--speed`)
 
 Deliberate deviations from SEOLib (bugs fixed while porting, modernized rules) are
 listed in the module docs of `keywords.rs`, `rules/mod.rs` and `html.rs`.

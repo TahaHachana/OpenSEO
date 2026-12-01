@@ -3,12 +3,15 @@
 
 mod render;
 
-use std::sync::Mutex;
+use std::collections::HashMap;
+use std::sync::{Mutex, MutexGuard};
+use std::time::SystemTime;
 
 use openseo_core::crawl::Crawl;
+use openseo_core::export::{self, ExportInput, Format};
 use openseo_core::pagespeed::{PageSpeed, SpeedReport, Strategy};
 use openseo_core::render::RenderedReview;
-use openseo_core::{Analysis, FetchOptions, ReviewResult, UserAgent};
+use openseo_core::{FetchOptions, Review, ReviewResult, UserAgent};
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager, Url, WindowEvent};
 use tauri_plugin_store::StoreExt;
@@ -43,10 +46,33 @@ impl Default for Settings {
     }
 }
 
-/// The raw-HTML analysis of the last successful review, keyed by its final
-/// URL. A render is compared against it, so the UI doesn't send it back.
+/// Everything computed for the last successful review, keyed by its final URL.
+/// A render is compared against its raw analysis, and an export is built from
+/// it, so the UI never sends report data back.
+struct ReportCache {
+    url: Url,
+    review: Review,
+    /// The User-Agent the page was fetched with.
+    user_agent: UserAgent,
+    crawl: Option<Crawl>,
+    rendered: Option<RenderedReview>,
+    speed: HashMap<Strategy, SpeedReport>,
+}
+
 #[derive(Default)]
-struct LastReview(Mutex<Option<(Url, Analysis)>>);
+struct LastReport(Mutex<Option<ReportCache>>);
+
+impl LastReport {
+    fn lock(&self) -> MutexGuard<'_, Option<ReportCache>> {
+        // A panic while holding the lock leaves plain data behind; keep using it.
+        self.0.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    /// Runs `f` on the cached report if it is for `url`.
+    fn with<T>(&self, url: &Url, f: impl FnOnce(&mut ReportCache) -> T) -> Option<T> {
+        self.lock().as_mut().filter(|c| c.url == *url).map(f)
+    }
+}
 
 /// An error the UI can branch on (`kind`) and show (`message`).
 #[derive(Debug, Serialize)]
@@ -91,13 +117,17 @@ async fn review(app: AppHandle, url: String) -> ReviewResult {
         ..FetchOptions::default()
     };
     let result = openseo_core::review(&url, &options).await;
-    let last = match &result {
-        ReviewResult::Success(r) => Some((r.http.final_url.clone(), r.content.clone())),
+    *app.state::<LastReport>().lock() = match &result {
+        ReviewResult::Success(r) => Some(ReportCache {
+            url: r.http.final_url.clone(),
+            review: (**r).clone(),
+            user_agent: options.user_agent.clone(),
+            crawl: None,
+            rendered: None,
+            speed: HashMap::new(),
+        }),
         _ => None,
     };
-    if let Ok(mut slot) = app.state::<LastReview>().0.lock() {
-        *slot = last;
-    }
     result
 }
 
@@ -114,13 +144,8 @@ fn web_url(url: &str) -> Result<Url, CommandError> {
 async fn render(app: AppHandle, url: String) -> Result<RenderedReview, CommandError> {
     let url = web_url(&url)?;
     let raw = app
-        .state::<LastReview>()
-        .0
-        .lock()
-        .ok()
-        .and_then(|slot| slot.clone())
-        .filter(|(reviewed, _)| *reviewed == url)
-        .map(|(_, analysis)| analysis)
+        .state::<LastReport>()
+        .with(&url, |c| c.review.content.clone())
         .ok_or_else(|| CommandError {
             kind: "stale",
             message: "review the page before rendering it".into(),
@@ -132,7 +157,7 @@ async fn render(app: AppHandle, url: String) -> Result<RenderedReview, CommandEr
             kind: e.kind(),
             message: e.message(),
         })?;
-    RenderedReview::new(
+    let rendered = RenderedReview::new(
         &raw,
         &url,
         &capture.page,
@@ -142,7 +167,10 @@ async fn render(app: AppHandle, url: String) -> Result<RenderedReview, CommandEr
     .map_err(|e| CommandError {
         kind: "notAWebPage",
         message: e.to_string(),
-    })
+    })?;
+    app.state::<LastReport>()
+        .with(&url, |c| c.rendered = Some(rendered.clone()));
+    Ok(rendered)
 }
 
 /// Checks robots.txt and the sitemaps for `url`, the final URL of the last
@@ -151,18 +179,17 @@ async fn render(app: AppHandle, url: String) -> Result<RenderedReview, CommandEr
 async fn crawl(app: AppHandle, url: String) -> Result<Crawl, CommandError> {
     let url = web_url(&url)?;
     let canonical = app
-        .state::<LastReview>()
-        .0
-        .lock()
-        .ok()
-        .and_then(|slot| slot.clone())
-        .filter(|(reviewed, _)| *reviewed == url)
-        .and_then(|(_, analysis)| analysis.canonical);
+        .state::<LastReport>()
+        .with(&url, |c| c.review.content.canonical.clone())
+        .flatten();
     let options = FetchOptions {
         user_agent: load_settings(&app).user_agent,
         ..FetchOptions::default()
     };
-    Ok(openseo_core::crawl::crawl(&url, canonical.as_deref(), &options).await)
+    let crawl = openseo_core::crawl::crawl(&url, canonical.as_deref(), &options).await;
+    app.state::<LastReport>()
+        .with(&url, |c| c.crawl = Some(crawl.clone()));
+    Ok(crawl)
 }
 
 /// Opens `url` in a visible preview window, with the saved User-Agent.
@@ -188,7 +215,59 @@ async fn pagespeed(
         message: e.to_string(),
     };
     let psi = PageSpeed::new(load_settings(&app).pagespeed_api_key).map_err(to_error)?;
-    psi.run(&page, strategy).await.map_err(to_error)
+    let report = psi.run(&page, strategy).await.map_err(to_error)?;
+    app.state::<LastReport>().with(&page, |c| {
+        c.speed.insert(strategy, report.clone());
+    });
+    Ok(report)
+}
+
+/// Writes the report on screen for `url` to `path` as `format` ("markdown" or
+/// "html"), with whatever crawl, render and PageSpeed results have arrived.
+/// `rendered` picks the rendered DOM over the source HTML for the content
+/// sections, as the UI's source switch does.
+#[tauri::command]
+fn export_report(
+    app: AppHandle,
+    url: String,
+    format: String,
+    rendered: bool,
+    path: String,
+) -> Result<(), CommandError> {
+    let url = web_url(&url)?;
+    let format: Format = format.parse().map_err(|message| CommandError {
+        kind: "format",
+        message,
+    })?;
+    let generated_at = export::utc_timestamp(SystemTime::now());
+    let document = app
+        .state::<LastReport>()
+        .with(&url, |c| {
+            // Mobile first, as the Speed tab lists them.
+            let speed: Vec<&SpeedReport> = [Strategy::Mobile, Strategy::Desktop]
+                .iter()
+                .filter_map(|s| c.speed.get(s))
+                .collect();
+            let user_agent = c.user_agent.header_value();
+            let input = ExportInput {
+                crawl: c.crawl.as_ref(),
+                rendered: c.rendered.as_ref(),
+                use_rendered: rendered,
+                speed: &speed,
+                user_agent: Some(&user_agent),
+                generated_at: Some(&generated_at),
+                ..ExportInput::new(&c.review)
+            };
+            export::render(&input, format)
+        })
+        .ok_or_else(|| CommandError {
+            kind: "stale",
+            message: "review the page before exporting it".into(),
+        })?;
+    std::fs::write(&path, document).map_err(|e| CommandError {
+        kind: "write",
+        message: format!("could not write {path}: {e}"),
+    })
 }
 
 /// A URL passed on the command line (`openseo-app example.com`), analyzed on startup.
@@ -201,8 +280,9 @@ fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_store::Builder::default().build())
+        .plugin(tauri_plugin_dialog::init())
         .manage(Renderer::default())
-        .manage(LastReview::default())
+        .manage(LastReport::default())
         // The preview window must not keep the app running.
         .on_window_event(|window, event| {
             if window.label() == "main" && matches!(event, WindowEvent::Destroyed) {
@@ -215,6 +295,7 @@ fn main() {
             crawl,
             open_preview,
             pagespeed,
+            export_report,
             get_settings,
             save_settings,
             initial_url
