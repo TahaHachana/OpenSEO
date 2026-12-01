@@ -147,8 +147,9 @@ main { flex: 1; width: 100%; max-width: 1180px; margin: 0 auto; padding: 20px; }
 .export-menu { position: relative; }
 .export-menu > summary {
   list-style: none;
-  display: grid;
-  place-items: center;
+  display: flex;
+  align-items: center;
+  gap: 6px;
   height: 32px;
   padding: 0 14px;
   font-weight: 600;
@@ -159,7 +160,7 @@ main { flex: 1; width: 100%; max-width: 1180px; margin: 0 auto; padding: 20px; }
   user-select: none;
 }
 .export-menu > summary::-webkit-details-marker { display: none; }
-.export-menu > summary::after { content: " ▾"; white-space: pre; color: var(--muted); }
+.export-menu > summary::after { content: "\25BE"; color: var(--muted); }
 .export-menu .menu {
   position: absolute;
   right: 0;
